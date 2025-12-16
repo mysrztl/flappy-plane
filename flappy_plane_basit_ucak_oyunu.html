@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flappy Plane</title>
+  <style>
+    body {
+      margin: 0;
+      background: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      font-family: Arial, sans-serif;
+      color: #e5e7eb;
+    }
+    canvas {
+      background: linear-gradient(#38bdf8, #e0f2fe);
+      border-radius: 12px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    }
+    .hint {
+      position: fixed;
+      bottom: 16px;
+      opacity: 0.8;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game" width="360" height="640"></canvas>
+  <div class="hint">Boşluk / Tıkla: Yüksel</div>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    let plane = {
+      x: 80,
+      y: 320,
+      w: 40,
+      h: 20,
+      velocity: 0
+    };
+
+    let gravity = 0.5;
+    let lift = -8;
+    let pipes = [];
+    let frame = 0;
+    let score = 0;
+    let gameOver = false;
+
+    function reset() {
+      plane.y = 320;
+      plane.velocity = 0;
+      pipes = [];
+      score = 0;
+      frame = 0;
+      gameOver = false;
+    }
+
+    function drawPlane() {
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(plane.x, plane.y, plane.w, plane.h);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(plane.x + plane.w - 6, plane.y + 6, 10, 8);
+    }
+
+    function addPipe() {
+      const gap = 140;
+      const topHeight = Math.random() * 250 + 40;
+      pipes.push({
+        x: canvas.width,
+        top: topHeight,
+        bottom: canvas.height - (topHeight + gap),
+        passed: false
+      });
+    }
+
+    function drawPipes() {
+      ctx.fillStyle = '#334155';
+      pipes.forEach(p => {
+        ctx.fillRect(p.x, 0, 50, p.top);
+        ctx.fillRect(p.x, canvas.height - p.bottom, 50, p.bottom);
+      });
+    }
+
+    function updatePipes() {
+      pipes.forEach(p => p.x -= 2.5);
+
+      if (pipes.length && pipes[0].x < -50) pipes.shift();
+
+      pipes.forEach(p => {
+        if (!p.passed && p.x + 50 < plane.x) {
+          score++;
+          p.passed = true;
+        }
+      });
+    }
+
+    function checkCollision() {
+      if (plane.y < 0 || plane.y + plane.h > canvas.height) return true;
+
+      return pipes.some(p =>
+        plane.x < p.x + 50 &&
+        plane.x + plane.w > p.x &&
+        (plane.y < p.top || plane.y + plane.h > canvas.height - p.bottom)
+      );
+    }
+
+    function drawScore() {
+      ctx.fillStyle = '#020617';
+      ctx.font = '24px Arial';
+      ctx.fillText(`Skor: ${score}`, 16, 32);
+    }
+
+    function loop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (!gameOver) {
+        plane.velocity += gravity;
+        plane.y += plane.velocity;
+
+        if (frame % 110 === 0) addPipe();
+
+        updatePipes();
+        drawPipes();
+        drawPlane();
+        drawScore();
+
+        if (checkCollision()) gameOver = true;
+
+        frame++;
+      } else {
+        ctx.fillStyle = '#020617';
+        ctx.font = '32px Arial';
+        ctx.fillText('Oyun Bitti', 90, 300);
+        ctx.font = '18px Arial';
+        ctx.fillText('Tıklayıp yeniden dene', 90, 340);
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    function jump() {
+      if (gameOver) {
+        reset();
+      }
+      plane.velocity = lift;
+    }
+
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space') jump();
+    });
+
+    canvas.addEventListener('mousedown', jump);
+
+    loop();
+  </script>
+</body>
+</html>
